@@ -10,7 +10,10 @@ jobs:
   build-and-test:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        run: |
+          git clone --no-checkout "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
+          git checkout "${{ github.sha }}"
 
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y build-essential musl-tools
