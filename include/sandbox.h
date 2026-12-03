@@ -7,6 +7,7 @@ typedef struct {
     bool no_net;
     bool auto_yes;
     bool dry_run;
+    bool json_out;
     const char *target_dir;
 } veil_opts_t;
 

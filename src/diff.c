@@ -218,6 +218,50 @@ void diff_print(const veil_change_list_t *list, bool color) {
            c_red, n_deleted, c_reset);
 }
 
+static void print_json_str(const char *s) {
+    putchar('"');
+    for (size_t i = 0; s[i] != '\0'; i++) {
+        unsigned char c = (unsigned char)s[i];
+        if (c == '"' || c == '\\') {
+            printf("\\%c", c);
+        } else if (c == '\n') {
+            printf("\\n");
+        } else if (c == '\r') {
+            printf("\\r");
+        } else if (c == '\t') {
+            printf("\\t");
+        } else if (c < 0x20) {
+            printf("\\u%04x", c);
+        } else {
+            putchar(c);
+        }
+    }
+    putchar('"');
+}
+
+void diff_print_json(const veil_change_list_t *list, const char *target_dir,
+                     int cmd_exit, bool applied) {
+    printf("{\n  \"target\": ");
+    print_json_str(target_dir);
+    printf(",\n  \"exit_code\": %d,\n  \"applied\": %s,\n  \"changes\": [",
+           cmd_exit, applied ? "true" : "false");
+
+    for (size_t i = 0; i < list->count; i++) {
+        const veil_change_t *item = &list->items[i];
+        const char *kind_str = "deleted";
+        if (item->kind == VEIL_CREATED) {
+            kind_str = "created";
+        } else if (item->kind == VEIL_MODIFIED) {
+            kind_str = "modified";
+        }
+        printf("%s\n    {\"kind\": \"%s\", \"path\": ", (i == 0) ? "" : ",", kind_str);
+        print_json_str(item->rel_path);
+        printf(", \"is_dir\": %s}", item->is_dir ? "true" : "false");
+    }
+
+    printf("%s]\n}\n", (list->count > 0) ? "\n  " : "");
+}
+
 static void run_diff_cmd(const char *old_file, const char *new_file, const char *rel_path) {
     char label_old[PATH_MAX + 4];
     char label_new[PATH_MAX + 4];

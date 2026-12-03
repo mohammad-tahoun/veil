@@ -53,4 +53,13 @@ echo "keep me" > "$WORK/keep.txt"
 [[ ! -e "$WORK/sub/nested" ]]
 [[ "$(cat "$WORK/sub/new.txt")" == "fresh" ]]
 
+# 5. JSON output mode + /tmp fallback safety
+json_out="$("$BIN" -d "$WORK" --json touch json_only.txt)"
+echo "$json_out" | grep -q '"kind": "created"'
+echo "$json_out" | grep -q '"applied": false'
+[[ ! -e "$WORK/json_only.txt" ]]
+
+"$BIN" -d /tmp --dry-run touch /tmp/veil_tmp_test_$$ >/dev/null
+[[ ! -e "/tmp/veil_tmp_test_$$" ]]
+
 echo "All veil integration tests passed!"

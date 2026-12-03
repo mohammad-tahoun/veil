@@ -22,6 +22,7 @@ static void print_usage(FILE *stream) {
             "Options:\n"
             "  -d, --dir <path>   Directory to sandbox (default: current dir)\n"
             "      --no-net       Disable network access inside sandbox\n"
+            "      --json         Print summary as JSON (implies dry-run unless -y)\n"
             "  -y, --yes          Automatically apply changes without prompt\n"
             "  -n, --dry-run      Discard changes automatically without prompt\n"
             "  -h, --help         Show this help\n"
@@ -109,6 +110,8 @@ int main(int argc, char *argv[]) {
             return 0;
         } else if (strcmp(argv[i], "--no-net") == 0) {
             opts.no_net = true;
+        } else if (strcmp(argv[i], "--json") == 0) {
+            opts.json_out = true;
         } else if (strcmp(argv[i], "-y") == 0 || strcmp(argv[i], "--yes") == 0) {
             opts.auto_yes = true;
         } else if (strcmp(argv[i], "-n") == 0 || strcmp(argv[i], "--dry-run") == 0) {
@@ -165,6 +168,19 @@ int main(int argc, char *argv[]) {
 
     if (diff_scan(opts.target_dir, upper_dir, &changes) < 0) {
         goto cleanup;
+    }
+
+    if (opts.json_out) {
+        bool applied = false;
+        if (changes.count > 0 && opts.auto_yes && !opts.dry_run) {
+            if (apply_changes(opts.target_dir, upper_dir, &changes) < 0) {
+                goto cleanup_changes;
+            }
+            applied = true;
+        }
+        diff_print_json(&changes, opts.target_dir, cmd_exit, applied);
+        rc = cmd_exit;
+        goto cleanup_changes;
     }
 
     if (changes.count == 0) {
