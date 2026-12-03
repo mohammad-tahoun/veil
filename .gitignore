@@ -1,0 +1,7 @@
+build/
+veil
+*.o
+*.d
+*.out
+compile_commands.json
+.cache/
