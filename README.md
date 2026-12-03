@@ -8,6 +8,47 @@ Ever wished Linux had `Ctrl+Z` before running a dangerous command? `veil` lets a
 
 ---
 
+## Live Walkthrough Example (Hands-On Demo)
+
+Below is a complete real-world example demonstrating how `veil` catches an untrusted script offline, previews bulk configuration edits, and verifies wildcard deletions before touching disk.
+
+### Step 1: Set up the sample environment
+Create sample config files (`app.conf`, `db.conf`), a critical file (`important.dat`), logs, and an untrusted script (`unknown_cleanup.sh`) that tries to reach an external IP, drop `.hidden_payload`, and delete `important.dat`:
+
+![Step 1 - Setup demo environment](docs/demo/01-setup-lab.png)
+
+### Step 2: Run the untrusted script offline (`veil --no-net`)
+Run `./unknown_cleanup.sh` inside `veil --no-net`. Network access is blocked (`[!] Network BLOCKED!`), and `veil` intercepts both the dropped `.hidden_payload` and the attempted deletion of `important.dat`:
+
+![Step 2 - Offline sandbox catches changes](docs/demo/02-offline-sandbox.png)
+
+### Step 3: Inspect the exact diff (`[d]iff details`)
+Press `d` to inspect what `.hidden_payload` tried to write (`+backdoor=enabled`) and confirm which file was targeted for deletion—still without modifying the real filesystem:
+
+![Step 3 - Inspect diff before applying](docs/demo/03-inspect-diff.png)
+
+### Step 4: Discard safely (`[q]uit`)
+Press `q` to discard all sandbox changes. Checking with `ls -la` confirms `important.dat` is completely untouched and `.hidden_payload` was never created:
+
+![Step 4 - Discard changes safely](docs/demo/04-discard-safe.png)
+
+### Step 5: Preview bulk edits (`veil sed -i ...`)
+Run `veil sed -i 's/127.0.0.1/10.10.20.5/g' app.conf db.conf` and press `d` to review the exact line-by-line changes in `app.conf`:
+
+![Step 5 - Preview sed diff in app.conf](docs/demo/05-bulk-edit-diff.png)
+
+### Step 6: Approve and apply changes (`[a]pply`)
+After verifying the diff in `db.conf`, press `a` to apply the 2 changes to disk (`veil: applied 2 change(s).`) and verify the updated configs:
+
+![Step 6 - Apply verified changes](docs/demo/06-apply-edit.png)
+
+### Step 7: Safe wildcard cleanup (`veil rm -f *.log`)
+Run `veil rm -f *.log` to verify that only `debug.log` and `server.log` are matched before pressing `a` to apply:
+
+![Step 7 - Safe wildcard deletion](docs/demo/07-safe-delete-logs.png)
+
+---
+
 ## Real-World Use Cases
 
 ### 1. Safe wildcard deletion (`rm -rf`)
@@ -27,7 +68,7 @@ Not sure if an archive extracts cleanly into one folder or scatters 200 files in
 
 ### 3. Bulk edits with line-by-line diff preview
 ```bash
-veil sed -i 's/127.0.0.1/10.0.0.5/g' *.conf
+veil sed -i 's/127.0.0.1/10.10.20.5/g' *.conf
 ```
 Press `d` to inspect the unified diff (`diff -u`) before deciding to apply (`a`) or discard (`q`).
 
@@ -41,22 +82,6 @@ Disables network access inside the sandbox (`CLONE_NEWNET`) and catches every fi
 ```bash
 veil -d /path/to/dir --dry-run make clean   # preview and discard automatically
 veil --json touch example.txt               # machine-readable JSON summary
-```
-
----
-
-## Example Output
-
-```text
-$ veil sh -c 'echo "hello" > demo.txt && rm -f old.log'
-
-=== veil sandbox summary ===
-  [+] demo.txt
-  [-] old.log
-
-Summary: +1 created, ~0 modified, -1 deleted
-
-[a]pply changes  [d]iff details  [q]uit (discard):
 ```
 
 ---
