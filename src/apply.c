@@ -26,8 +26,7 @@ static int ensure_parent_dir(const char *path) {
     return util_mkdir_p(tmp, 0755);
 }
 
-int apply_changes(const char *target_dir, const char *upper_dir,
-                  const veil_change_list_t *list) {
+int apply_changes(const char *target_dir, const char *upper_dir, const veil_change_list_t *list) {
     for (size_t i = 0; i < list->count; i++) {
         const veil_change_t *item = &list->items[i];
 
@@ -44,8 +43,7 @@ int apply_changes(const char *target_dir, const char *upper_dir,
 
         if (item->kind == VEIL_DELETED) {
             if (util_rm_rf(target_path) < 0) {
-                fprintf(stderr, "veil: failed to remove '%s': %s\n", target_path,
-                        strerror(errno));
+                fprintf(stderr, "veil: failed to remove '%s': %s\n", target_path, strerror(errno));
                 return -1;
             }
             continue;

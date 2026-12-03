@@ -70,8 +70,7 @@ int sandbox_run(const veil_opts_t *opts, const char *upper_dir, const char *work
     sa_ign.sa_handler = SIG_IGN;
     sigemptyset(&sa_ign.sa_mask);
 
-    if (sigaction(SIGINT, &sa_ign, &old_int) < 0 ||
-        sigaction(SIGQUIT, &sa_ign, &old_quit) < 0) {
+    if (sigaction(SIGINT, &sa_ign, &old_int) < 0 || sigaction(SIGQUIT, &sa_ign, &old_quit) < 0) {
         perror("veil: sigaction");
         return -1;
     }
@@ -105,9 +104,9 @@ int sandbox_run(const veil_opts_t *opts, const char *upper_dir, const char *work
         }
 
         char mount_opts[16384];
-        int n = snprintf(mount_opts, sizeof(mount_opts),
-                         "lowerdir=%s,upperdir=%s,workdir=%s,userxattr",
-                         opts->target_dir, upper_dir, work_dir);
+        int n =
+            snprintf(mount_opts, sizeof(mount_opts), "lowerdir=%s,upperdir=%s,workdir=%s,userxattr",
+                     opts->target_dir, upper_dir, work_dir);
         if (n < 0 || n >= (int)sizeof(mount_opts)) {
             fprintf(stderr, "veil: mount options too long\n");
             _exit(126);

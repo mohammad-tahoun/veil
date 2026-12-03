@@ -5,8 +5,8 @@
 #include <dirent.h>
 #include <errno.h>
 #include <limits.h>
-#include <stdio.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -15,8 +15,8 @@
 #include <sys/xattr.h>
 #include <unistd.h>
 
-static int add_change(veil_change_list_t *list, veil_change_kind_t kind,
-                      const char *rel_path, bool is_dir, bool is_opaque) {
+static int add_change(veil_change_list_t *list, veil_change_kind_t kind, const char *rel_path,
+                      bool is_dir, bool is_opaque) {
     if (list->count == list->capacity) {
         size_t new_cap = (list->capacity == 0) ? 16 : list->capacity * 2;
         veil_change_t *tmp = realloc(list->items, new_cap * sizeof(*tmp));
@@ -48,8 +48,8 @@ static bool dir_is_opaque(const char *upper_path) {
     return (n == 1 && val[0] == 'y');
 }
 
-static int scan_recursive(const char *target_root, const char *upper_root,
-                          const char *rel_prefix, veil_change_list_t *out) {
+static int scan_recursive(const char *target_root, const char *upper_root, const char *rel_prefix,
+                          veil_change_list_t *out) {
     char upper_dir_path[PATH_MAX];
     if (rel_prefix[0] == '\0') {
         if (snprintf(upper_dir_path, sizeof(upper_dir_path), "%s", upper_root) >=
@@ -212,10 +212,8 @@ void diff_print(const veil_change_list_t *list, bool color) {
         }
     }
 
-    printf("\nSummary: %s+%zu created%s, %s~%zu modified%s, %s-%zu deleted%s\n",
-           c_green, n_created, c_reset,
-           c_yellow, n_modified, c_reset,
-           c_red, n_deleted, c_reset);
+    printf("\nSummary: %s+%zu created%s, %s~%zu modified%s, %s-%zu deleted%s\n", c_green, n_created,
+           c_reset, c_yellow, n_modified, c_reset, c_red, n_deleted, c_reset);
 }
 
 static void print_json_str(const char *s) {
@@ -239,12 +237,12 @@ static void print_json_str(const char *s) {
     putchar('"');
 }
 
-void diff_print_json(const veil_change_list_t *list, const char *target_dir,
-                     int cmd_exit, bool applied) {
+void diff_print_json(const veil_change_list_t *list, const char *target_dir, int cmd_exit,
+                     bool applied) {
     printf("{\n  \"target\": ");
     print_json_str(target_dir);
-    printf(",\n  \"exit_code\": %d,\n  \"applied\": %s,\n  \"changes\": [",
-           cmd_exit, applied ? "true" : "false");
+    printf(",\n  \"exit_code\": %d,\n  \"applied\": %s,\n  \"changes\": [", cmd_exit,
+           applied ? "true" : "false");
 
     for (size_t i = 0; i < list->count; i++) {
         const veil_change_t *item = &list->items[i];
@@ -274,8 +272,15 @@ static void run_diff_cmd(const char *old_file, const char *new_file, const char 
         return;
     }
     if (pid == 0) {
-        char *const args[] = {"diff", "-u", "--label", label_old, "--label", label_new,
-                              (char *)(uintptr_t)old_file, (char *)(uintptr_t)new_file, NULL};
+        char *const args[] = {"diff",
+                              "-u",
+                              "--label",
+                              label_old,
+                              "--label",
+                              label_new,
+                              (char *)(uintptr_t)old_file,
+                              (char *)(uintptr_t)new_file,
+                              NULL};
         execvp("diff", args);
         perror("veil: execvp diff");
         _exit(127);

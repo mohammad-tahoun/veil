@@ -17,16 +17,15 @@
 #define VEIL_VERSION "0.1.0"
 
 static void print_usage(FILE *stream) {
-    fprintf(stream,
-            "Usage: veil [OPTIONS] [--] <command> [args...]\n\n"
-            "Options:\n"
-            "  -d, --dir <path>   Directory to sandbox (default: current dir)\n"
-            "      --no-net       Disable network access inside sandbox\n"
-            "      --json         Print summary as JSON (implies dry-run unless -y)\n"
-            "  -y, --yes          Automatically apply changes without prompt\n"
-            "  -n, --dry-run      Discard changes automatically without prompt\n"
-            "  -h, --help         Show this help\n"
-            "  -v, --version      Show version\n");
+    fprintf(stream, "Usage: veil [OPTIONS] [--] <command> [args...]\n\n"
+                    "Options:\n"
+                    "  -d, --dir <path>   Directory to sandbox (default: current dir)\n"
+                    "      --no-net       Disable network access inside sandbox\n"
+                    "      --json         Print summary as JSON (implies dry-run unless -y)\n"
+                    "  -y, --yes          Automatically apply changes without prompt\n"
+                    "  -n, --dry-run      Discard changes automatically without prompt\n"
+                    "  -h, --help         Show this help\n"
+                    "  -v, --version      Show version\n");
 }
 
 static bool path_is_under(const char *child, const char *parent) {

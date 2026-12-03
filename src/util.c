@@ -12,9 +12,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-bool util_use_color(void) {
-    return isatty(STDOUT_FILENO) && getenv("NO_COLOR") == NULL;
-}
+bool util_use_color(void) { return isatty(STDOUT_FILENO) && getenv("NO_COLOR") == NULL; }
 
 int util_mkdir_p(const char *path, mode_t mode) {
     char tmp[PATH_MAX];
