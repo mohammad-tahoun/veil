@@ -28,6 +28,41 @@ static void print_usage(FILE *stream) {
             "  -v, --version      Show version\n");
 }
 
+static bool path_is_under(const char *child, const char *parent) {
+    size_t plen = strlen(parent);
+    if (plen == 1 && parent[0] == '/') {
+        return child[0] == '/';
+    }
+    return strncmp(child, parent, plen) == 0 && (child[plen] == '\0' || child[plen] == '/');
+}
+
+static int create_sandbox_tmp(const char *target_dir, char *out, size_t out_sz) {
+    const char *candidates[3] = {"/tmp", "/dev/shm", getenv("XDG_RUNTIME_DIR")};
+
+    for (size_t i = 0; i < 3; i++) {
+        const char *base = candidates[i];
+        if (!base || base[0] == '\0') {
+            continue;
+        }
+        char base_abs[PATH_MAX];
+        if (!realpath(base, base_abs)) {
+            continue;
+        }
+        if (path_is_under(base_abs, target_dir)) {
+            continue;
+        }
+        if (snprintf(out, out_sz, "%s/veil-XXXXXX", base_abs) >= (int)out_sz) {
+            continue;
+        }
+        if (mkdtemp(out)) {
+            return 0;
+        }
+    }
+
+    fprintf(stderr, "veil: failed to find usable temporary directory outside '%s'\n", target_dir);
+    return -1;
+}
+
 static char prompt_action(void) {
     for (;;) {
         printf("\n[a]pply changes  [d]iff details  [q]uit (discard): ");
@@ -103,9 +138,8 @@ int main(int argc, char *argv[]) {
     }
     opts.target_dir = target_abs;
 
-    char tmp_root[] = "/tmp/veil-XXXXXX";
-    if (!mkdtemp(tmp_root)) {
-        perror("veil: mkdtemp");
+    char tmp_root[PATH_MAX];
+    if (create_sandbox_tmp(opts.target_dir, tmp_root, sizeof(tmp_root)) < 0) {
         return 1;
     }
 

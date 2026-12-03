@@ -5,6 +5,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <sched.h>
+#include <signal.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/mount.h>
@@ -62,13 +63,31 @@ int sandbox_run(const veil_opts_t *opts, const char *upper_dir, const char *work
     uid_t uid = getuid();
     gid_t gid = getgid();
 
+    struct sigaction sa_ign;
+    struct sigaction old_int;
+    struct sigaction old_quit;
+    memset(&sa_ign, 0, sizeof(sa_ign));
+    sa_ign.sa_handler = SIG_IGN;
+    sigemptyset(&sa_ign.sa_mask);
+
+    if (sigaction(SIGINT, &sa_ign, &old_int) < 0 ||
+        sigaction(SIGQUIT, &sa_ign, &old_quit) < 0) {
+        perror("veil: sigaction");
+        return -1;
+    }
+
     pid_t pid = fork();
     if (pid < 0) {
         perror("veil: fork");
+        sigaction(SIGINT, &old_int, NULL);
+        sigaction(SIGQUIT, &old_quit, NULL);
         return -1;
     }
 
     if (pid == 0) {
+        sigaction(SIGINT, &old_int, NULL);
+        sigaction(SIGQUIT, &old_quit, NULL);
+
         int flags = CLONE_NEWUSER | CLONE_NEWNS | (opts->no_net ? CLONE_NEWNET : 0);
         if (unshare(flags) < 0) {
             perror("veil: unshare");
@@ -110,11 +129,20 @@ int sandbox_run(const veil_opts_t *opts, const char *upper_dir, const char *work
     }
 
     int status = 0;
+    int wait_rc = 0;
     while (waitpid(pid, &status, 0) < 0) {
         if (errno == EINTR) {
             continue;
         }
         perror("veil: waitpid");
+        wait_rc = -1;
+        break;
+    }
+
+    sigaction(SIGINT, &old_int, NULL);
+    sigaction(SIGQUIT, &old_quit, NULL);
+
+    if (wait_rc < 0) {
         return -1;
     }
 

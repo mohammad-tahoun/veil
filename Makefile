@@ -1,14 +1,10 @@
 TARGET   ?= veil
+PREFIX   ?= /usr/local
 CC       ?= gcc
 MUSL_CC  ?= musl-gcc
 
 SRC_DIR  := src
 INC_DIR  := include
-OBJ_DIR  := build
-
-SRCS     := $(wildcard $(SRC_DIR)/*.c)
-OBJS     := $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(SRCS))
-DEPS     := $(OBJS:.o=.d)
 
 BASE_CFLAGS := -std=c11 -I$(INC_DIR) -MMD -MP \
 	           -Wall -Wextra -Werror -Wpedantic -Wshadow
@@ -18,23 +14,36 @@ DEBUG_LDFLAGS  := -fsanitize=address,undefined
 
 RELEASE_CFLAGS := $(BASE_CFLAGS) -O2 -DNDEBUG
 STATIC_CFLAGS  := $(RELEASE_CFLAGS)
-STATIC_LDFLAGS := -static
+STATIC_LDFLAGS := -static -s
 
-.PHONY: all debug release static test format clean
+ifneq (,$(filter static,$(MAKECMDGOALS)))
+	MODE    := static
+	CC      := $(MUSL_CC)
+	CFLAGS  := $(STATIC_CFLAGS)
+	LDFLAGS := $(STATIC_LDFLAGS)
+else ifneq (,$(filter release install,$(MAKECMDGOALS)))
+	MODE    := release
+	CFLAGS  := $(RELEASE_CFLAGS)
+	LDFLAGS :=
+else
+	MODE    := debug
+	CFLAGS  := $(DEBUG_CFLAGS)
+	LDFLAGS := $(DEBUG_LDFLAGS)
+endif
+
+OBJ_DIR  := build/$(MODE)
+SRCS     := $(wildcard $(SRC_DIR)/*.c)
+OBJS     := $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(SRCS))
+DEPS     := $(OBJS:.o=.d)
+
+.PHONY: all debug release static test install format clean
 
 all: debug
 
-debug: CFLAGS := $(DEBUG_CFLAGS)
-debug: LDFLAGS := $(DEBUG_LDFLAGS)
 debug: $(TARGET)
 
-release: CFLAGS := $(RELEASE_CFLAGS)
-release: LDFLAGS :=
 release: $(TARGET)
 
-static: CC := $(MUSL_CC)
-static: CFLAGS := $(STATIC_CFLAGS)
-static: LDFLAGS := $(STATIC_LDFLAGS)
 static: $(TARGET)
 
 $(TARGET): $(OBJS)
@@ -48,10 +57,13 @@ test: debug
 	@chmod +x tests/test_basic.sh
 	./tests/test_basic.sh ./$(TARGET)
 
+install: release
+	install -Dm755 $(TARGET) $(DESTDIR)$(PREFIX)/bin/$(TARGET)
+
 format:
 	clang-format -i $(SRC_DIR)/*.c $(INC_DIR)/*.h
 
 clean:
-	rm -rf $(OBJ_DIR) $(TARGET)
+	rm -rf build $(TARGET)
 
 -include $(DEPS)
