@@ -1,4 +1,4 @@
-# veil 
+# veil
 
 ![CI](https://github.com/mohammad-tahoun/veil/actions/workflows/ci.yml/badge.svg)
 
