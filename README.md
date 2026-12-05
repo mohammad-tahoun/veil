@@ -125,6 +125,18 @@ sudo make install     # Installs to /usr/local/bin/veil
 make test             # Run integration suite with ASan + UBSan
 ```
 
+### Shell completions
+
+```bash
+# Bash: add this line to ~/.bashrc
+source /path/to/veil/contrib/completions/veil.bash
+
+# Zsh: after compinit, add this line to ~/.zshrc
+source /path/to/veil/contrib/completions/veil.zsh
+```
+
+The completions cover `--dir`, `--no-net`, `--json`, `--yes`, `--dry-run`, `--help`, and `--version`, including their short forms.
+
 ### Ubuntu 24.04+ AppArmor Note
 
 Modern Ubuntu restricts unprivileged user namespaces by default. After `sudo make install`, install the bundled AppArmor profile once:
